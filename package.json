@@ -1,6 +1,6 @@
 {
   "name": "open-dice-dnd",
-  "version": "1.14.0",
+  "version": "2.0.0",
   "author": "Richard Fernandez <richard@superdevs.pro>",
   "repository": {
     "type": "git",
@@ -9,18 +9,27 @@
   "description": "A 3D physics-based dice rolling engine built with Three.js and Cannon.js",
   "main": "./dist/open-dice-dnd.umd.js",
   "module": "./dist/open-dice-dnd.es.js",
+  "types": "./types/index.d.ts",
   "exports": {
     ".": {
-      "import": "./dist/open-dice-dnd.es.js",
-      "require": "./dist/open-dice-dnd.umd.js"
+      "import": {
+        "types": "./types/index.d.ts",
+        "default": "./dist/open-dice-dnd.es.js"
+      },
+      "require": {
+        "types": "./dist/open-dice-dnd.d.cts",
+        "default": "./dist/open-dice-dnd.umd.js"
+      }
     },
     "./gltf": {
+      "types": "./types/gltf.d.ts",
       "import": "./dist/open-dice-dnd-gltf.es.js"
     }
   },
   "files": [
     "dist",
     "src",
+    "types",
     "readme.md",
     "THIRD_PARTY_NOTICES.txt"
   ],
@@ -28,11 +37,12 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
-    "build:lib": "vite build --config vite.config.lib.js && vite build --config vite.config.gltf.js",
+    "build:lib": "vite build --config vite.config.lib.js && vite build --config vite.config.gltf.js && node scripts/cjs-types.mjs",
     "preview": "vite preview",
     "test": "vitest run",
     "test:watch": "vitest",
-    "test:render": "node test/render/run.mjs"
+    "test:render": "node test/render/run.mjs",
+    "test:types": "tsc -p tsconfig.types.json"
   },
   "keywords": [
     "dice",
@@ -47,15 +57,23 @@
   "license": "MIT",
   "devDependencies": {
     "@playwright/test": "^1.63.0",
+    "@types/three": "^0.187.0",
+    "three": "^0.187.0",
+    "typescript": "^5.9.3",
     "vite": "^5.2.0",
     "vitest": "^2.1.9"
   },
   "dependencies": {
-    "cannon-es": "^0.20.0",
-    "three": "^0.130.0"
+    "cannon-es": "^0.20.0"
   },
   "peerDependencies": {
+    "@types/three": ">=0.162.0",
     "cannon-es": "^0.20.0",
-    "three": "^0.130.0"
+    "three": ">=0.162.0"
+  },
+  "peerDependenciesMeta": {
+    "@types/three": {
+      "optional": true
+    }
   }
 }

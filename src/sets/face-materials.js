@@ -6,9 +6,10 @@ import { paintFace, paintNormalMap, faceEmblemRelief, TEXTURE_SIZE } from './fac
 import { cacheKey, getOrCreateTexture, getTextureAnisotropy } from './texture-cache.js';
 import { isNumeralFontReady, ensureNumeralFont } from './fonts/numerals.js';
 import { createCanvas } from './canvas-factory.js';
+import { rawMaterial } from '../color.js';
 
 /** One material for every slot of a die that is never rendered (prediction bodies). */
-export const PLACEHOLDER_MATERIAL = new THREE.MeshBasicMaterial({ color: 0x808080 });
+export const PLACEHOLDER_MATERIAL = rawMaterial(THREE.MeshBasicMaterial, { color: 0x808080 });
 
 export function materialCount(geometry) {
     let max = 0;
@@ -255,7 +256,7 @@ function buildClassicMaterials({ type, count, faces, colors, isSecret = false, d
         const texture = classicTextures
             ? classicTextures.acquire(classicFaceKey(face, colors, isSecret, decals, textOffsetY, textureTuning), paint)
             : paint();
-        materials.push(new THREE.MeshPhongMaterial({
+        materials.push(rawMaterial(THREE.MeshPhongMaterial, {
             specular: 0x172022,
             color: colors.diceColor,
             shininess: 40,

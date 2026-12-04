@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { easeOutCubic } from './base.js';
 import { dieMaterials } from '../die-materials.js';
+import { rawColor } from '../color.js';
 
 /**
  * One frame of the glow: the material's own emissive (its base colour times its base
@@ -13,7 +14,7 @@ import { dieMaterials } from '../die-materials.js';
 const scaledPulse = new THREE.Color();
 
 export function glowFrame(material, baseEmissive, pulseColor, value) {
-    // three r130's Color has no addScaledVector; scale into a scratch colour and add.
+    // Color has no addScaledVector; scale into a scratch colour and add.
     scaledPulse.copy(pulseColor).multiplyScalar(Math.max(0, value));
     material.emissive.copy(baseEmissive).add(scaledPulse);
     material.emissiveIntensity = 1;
@@ -35,10 +36,10 @@ export function glow(options = {}) {
         create(ctx) {
             const { die } = ctx;
             const materials = dieMaterials(die).filter((m) => m.emissive);
-            const originalEmissive = materials.map((m) => m.emissive.getHex());
+            const originalEmissive = materials.map((m) => m.emissive.clone());
             const originalIntensity = materials.map((m) => m.emissiveIntensity ?? 1);
             const baseEmissive = materials.map((m, i) => m.emissive.clone().multiplyScalar(originalIntensity[i]));
-            const pulseColor = new THREE.Color(color);
+            const pulseColor = rawColor(color);
             const startTime = performance.now();
             return {
                 update() {
@@ -49,7 +50,7 @@ export function glow(options = {}) {
 
                     if (t >= 1) {
                         materials.forEach((m, i) => {
-                            m.emissive.setHex(originalEmissive[i]);
+                            m.emissive.copy(originalEmissive[i]);
                             m.emissiveIntensity = originalIntensity[i];
                         });
                         return true;

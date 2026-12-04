@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { rawMaterial } from '../color.js';
 
 /**
  * Slashing effect: Zoro-style sword strikes. Each "strike" is one of three patterns —
@@ -212,12 +213,12 @@ export function slashing(options = {}) {
             function spawnSlash(start, end) {
                 const coreGeo = buildTaperedTube(start, end, coreRadius);
                 const haloGeo = buildTaperedTube(start, end, haloRadius);
-                const coreMat = new THREE.MeshBasicMaterial({
+                const coreMat = rawMaterial(THREE.MeshBasicMaterial, {
                     color: coreColor, transparent: true, opacity: 0,
                     blending: THREE.AdditiveBlending,
                     depthWrite: false,
                 });
-                const haloMat = new THREE.MeshBasicMaterial({
+                const haloMat = rawMaterial(THREE.MeshBasicMaterial, {
                     color: haloColor, transparent: true, opacity: 0,
                     blending: THREE.AdditiveBlending,
                     depthWrite: false,

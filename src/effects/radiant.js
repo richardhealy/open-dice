@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { rawMaterial } from '../color.js';
 
 /**
  * Radiant effect: golden god-rays radiate outward from the die in all directions, bright
@@ -170,7 +171,7 @@ export function radiant(options = {}) {
 
             // Persistent ground halo — single mesh, fades in while emitting, fades out
             // when emission stops. Pulses softly throughout.
-            const haloMaterial = new THREE.MeshBasicMaterial({
+            const haloMaterial = rawMaterial(THREE.MeshBasicMaterial, {
                 map: haloTexture, color: haloColor,
                 transparent: true, opacity: 0,
                 blending: THREE.AdditiveBlending,
@@ -191,7 +192,7 @@ export function radiant(options = {}) {
             let haloOpacity = 0;
 
             function spawnRay() {
-                const material = new THREE.SpriteMaterial({
+                const material = rawMaterial(THREE.SpriteMaterial, {
                     map: rayTexture, color: rayColor,
                     transparent: true, opacity: 0,
                     blending: THREE.AdditiveBlending,
@@ -224,7 +225,7 @@ export function radiant(options = {}) {
             }
 
             function spawnSparkle() {
-                const material = new THREE.SpriteMaterial({
+                const material = rawMaterial(THREE.SpriteMaterial, {
                     map: sparkleTexture, color: sparkleColor,
                     transparent: true, opacity: 0,
                     blending: THREE.AdditiveBlending,

@@ -12,6 +12,7 @@ import { makeRecordingCanvas } from './helpers/canvas-stub.js';
 import { cubeDesign, boxScene } from './helpers/models.js';
 import { GEM } from './helpers/sets.js';
 import { headlessRoller } from './helpers/roller.js';
+import { RAW } from '../../src/color.js';
 
 /**
  * D2: classic dice used to paint a texture per face per die and nothing was ever disposed, so
@@ -70,7 +71,7 @@ describe('classic faces from the cache look exactly as before', () => {
                 a.forEach((m, i) => {
                     expect(b[i].map.image.calls).toEqual(m.map.image.calls);
                     for (const flag of ['flipY', 'generateMipmaps', 'minFilter', 'magFilter', 'wrapS', 'wrapT']) expect(b[i].map[flag]).toBe(m.map[flag]);
-                    expect(b[i].color.getHex()).toBe(m.color.getHex());
+                    expect(b[i].color.getHex(RAW)).toBe(m.color.getHex(RAW));
                 });
                 expect(cached.mesh.geometry).toBe(plain.mesh.geometry);   // one geometry per type
             }

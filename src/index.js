@@ -7,6 +7,8 @@ export { DiceRoller } from './DiceRoller.js';
 export { createDie, getDieValue, dieMaterials } from './dice.js';
 export { DecalRegistry } from './decal-registry.js';
 export { SoundManager } from './sound-manager.js';
+// Colour helpers: custom effects use them to set colours as OpenDice does (no colour management).
+export { RAW, rawColor, rawMaterial } from './color.js';
 
 // Dice sets: premium data-defined looks. See README "Dice designs".
 export { registerDiceSet, unregisterDiceSet, listDiceSets, getDiceSet, resolveSet, CLASSIC as CLASSIC_DICE_SET } from './sets/index.js';

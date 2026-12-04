@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { rawMaterial } from '../color.js';
 
 /**
  * Frost effect: pale crystal sprites bleed off the tumbling die, drift down slowly, and
@@ -244,7 +245,7 @@ export function frost(options = {}) {
             let killed = false;
 
             function spawnCrystal() {
-                const material = new THREE.SpriteMaterial({
+                const material = rawMaterial(THREE.SpriteMaterial, {
                     map: getCrystalTexture(), color: crystalColor,
                     transparent: true, opacity: 0,
                     blending: THREE.AdditiveBlending,
@@ -270,7 +271,7 @@ export function frost(options = {}) {
             }
 
             function spawnMist() {
-                const material = new THREE.SpriteMaterial({
+                const material = rawMaterial(THREE.SpriteMaterial, {
                     map: mistTexture, color: mistColor,
                     transparent: true, opacity: 0,
                     blending: THREE.AdditiveBlending,
@@ -297,7 +298,7 @@ export function frost(options = {}) {
                 // Phong material so the stretched octahedron's faces catch the directional
                 // light — that's where the angular "glass" look comes from. A faint emissive
                 // makes them readable even in deep shadow on the back of a die.
-                const material = new THREE.MeshPhongMaterial({
+                const material = rawMaterial(THREE.MeshPhongMaterial, {
                     color: shardColor,
                     specular: shardSpecular,
                     shininess: 90,
@@ -349,7 +350,7 @@ export function frost(options = {}) {
             }
 
             function spawnPatch(x, z) {
-                const material = new THREE.MeshBasicMaterial({
+                const material = rawMaterial(THREE.MeshBasicMaterial, {
                     map: getPatchTexture(), color: patchColor,
                     transparent: true, opacity: 0,
                     depthWrite: false,

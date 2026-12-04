@@ -1,3 +1,5 @@
+import * as THREE from 'three';
+
 const POWER_PREFERENCES = ['default', 'high-performance', 'low-power'];
 
 /**
@@ -33,4 +35,13 @@ export function readGpuInfo(gl) {
         // Same.
     }
     return info;
+}
+
+/**
+ * Soft shadows for the installed three: r182 made PCFShadowMap soft and deprecated (r186:
+ * removed, with a console warning) PCFSoftShadowMap, which earlier releases still need.
+ * @param {string|number} [revision] - three's REVISION, e.g. '187'.
+ */
+export function softShadowMapType(revision = THREE.REVISION) {
+    return parseInt(revision, 10) >= 182 ? THREE.PCFShadowMap : THREE.PCFSoftShadowMap;
 }

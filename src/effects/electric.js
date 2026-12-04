@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { getSparkTexture } from './sprite-texture.js';
+import { rawMaterial } from '../color.js';
 
 /**
  * Electric effect: branching forked lightning arcs out from the die during the roll,
@@ -224,11 +225,11 @@ export function electric(options = {}) {
                 const geometry = new THREE.BufferGeometry();
                 geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
 
-                const haloMat = new THREE.LineBasicMaterial({
+                const haloMat = rawMaterial(THREE.LineBasicMaterial, {
                     color, transparent: true, opacity: 0.9,
                     blending: THREE.AdditiveBlending, depthWrite: false,
                 });
-                const coreMat = new THREE.LineBasicMaterial({
+                const coreMat = rawMaterial(THREE.LineBasicMaterial, {
                     color: coreColor, transparent: true, opacity: 1,
                     blending: THREE.AdditiveBlending, depthWrite: false,
                 });
@@ -240,7 +241,7 @@ export function electric(options = {}) {
             }
 
             function spawnSpark() {
-                const material = new THREE.SpriteMaterial({
+                const material = rawMaterial(THREE.SpriteMaterial, {
                     map: sparkTexture, color: coreColor,
                     transparent: true, opacity: 1,
                     blending: THREE.AdditiveBlending, depthWrite: false,
@@ -272,11 +273,11 @@ export function electric(options = {}) {
                 const geometry = buildJaggedLineGeometry(
                     start, end, crossArcSegments, crossArcJitter,
                 );
-                const haloMat = new THREE.LineBasicMaterial({
+                const haloMat = rawMaterial(THREE.LineBasicMaterial, {
                     color, transparent: true, opacity: 0.9,
                     blending: THREE.AdditiveBlending, depthWrite: false,
                 });
-                const coreMat = new THREE.LineBasicMaterial({
+                const coreMat = rawMaterial(THREE.LineBasicMaterial, {
                     color: coreColor, transparent: true, opacity: 1,
                     blending: THREE.AdditiveBlending, depthWrite: false,
                 });

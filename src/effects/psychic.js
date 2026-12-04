@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { rawMaterial } from '../color.js';
 
 /**
  * Psychic effect: ethereal glow orbs drift outward from the die in slow spiral paths,
@@ -91,7 +92,7 @@ export function psychic(options = {}) {
             }
 
             function spawnOrb() {
-                const material = new THREE.SpriteMaterial({
+                const material = rawMaterial(THREE.SpriteMaterial, {
                     map: orbTexture, color: pickColor(),
                     transparent: true, opacity: 0,
                     blending: THREE.AdditiveBlending,
@@ -118,7 +119,7 @@ export function psychic(options = {}) {
             }
 
             function spawnRing() {
-                const material = new THREE.MeshBasicMaterial({
+                const material = rawMaterial(THREE.MeshBasicMaterial, {
                     color: pickColor(),
                     transparent: true, opacity: 0.85,
                     blending: THREE.AdditiveBlending,

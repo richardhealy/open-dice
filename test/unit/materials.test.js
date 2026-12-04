@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest';
 import * as THREE from 'three';
 import { METALS, FAMILY_DEFAULTS, createEdgeMaterial, createFaceMaterial } from '../../src/sets/materials.js';
 import { GEM, INLAY, GLOW, NO_EDGE, CIRCUIT, VINES, GLOW_ALL } from './helpers/sets.js';
+import { RAW } from '../../src/color.js';
 
 const tex = () => new THREE.Texture();
 
@@ -16,7 +17,7 @@ describe('material recipes', () => {
     it('edge material is the metal preset, flat shaded, with no maps', () => {
         const m = createEdgeMaterial(GEM);
         expect(m).toBeInstanceOf(THREE.MeshPhysicalMaterial);
-        expect(m.color.getHexString()).toBe('d4af37');
+        expect(m.color.getHexString(RAW)).toBe('d4af37');
         expect(m.roughness).toBe(0.28);
         expect(m.metalness).toBe(1);
         expect(m.envMapIntensity).toBe(1.0);
@@ -38,13 +39,13 @@ describe('material recipes', () => {
         const m = createFaceMaterial(GEM, { map });
         expect(m).toBeInstanceOf(THREE.MeshPhysicalMaterial);
         expect(m.map).toBe(map);
-        expect(m.color.getHexString()).toBe('ffffff');
+        expect(m.color.getHexString(RAW)).toBe('ffffff');
         expect(m.roughness).toBe(0.16);
         expect(m.metalness).toBe(0);
         expect(m.clearcoat).toBe(1);
         expect(m.clearcoatRoughness).toBe(0.06);
         expect(m.flatShading).toBe(true);
-        expect(m.emissive.getHexString()).toBe('ff2d55');
+        expect(m.emissive.getHexString(RAW)).toBe('ff2d55');
         expect(m.emissiveIntensity).toBe(0.18);
         expect(m.emissiveMap).toBeNull();
     });
@@ -62,7 +63,7 @@ describe('material recipes', () => {
         const emissive = tex();
         const m = createFaceMaterial(GLOW, { map: tex(), emissive });
         expect(m.emissiveMap).toBe(emissive);
-        expect(m.emissive.getHexString()).toBe('ffffff');
+        expect(m.emissive.getHexString(RAW)).toBe('ffffff');
         expect(m.emissiveIntensity).toBe(1.6);
     });
 
@@ -75,7 +76,7 @@ describe('material recipes', () => {
         expect(createFaceMaterial(decorOnly, { map: tex(), emissive }).emissiveIntensity).toBe(0.6);
         const nothing = createFaceMaterial(GEM, { map: tex(), emissive });
         expect(nothing.emissiveIntensity).toBe(1);                                   // nothing glows: today's scale
-        expect(nothing.emissive.getHexString()).toBe('ffffff');
+        expect(nothing.emissive.getHexString(RAW)).toBe('ffffff');
     });
 
     it('a normal map is attached with unit normalScale', () => {

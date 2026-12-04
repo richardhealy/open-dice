@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { rawMaterial } from '../color.js';
 
 /**
  * Leave a fading particle trail behind the die as it tumbles. Each emitted sphere is
@@ -42,7 +43,7 @@ export function trail(options = {}) {
             let killed = false;
 
             function spawn() {
-                const material = new THREE.MeshBasicMaterial({
+                const material = rawMaterial(THREE.MeshBasicMaterial, {
                     color, transparent: true, opacity: startOpacity,
                     blending: THREE.AdditiveBlending, depthWrite: false,
                 });

@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { getFirePuffTexture } from './sprite-texture.js';
+import { rawMaterial } from '../color.js';
 
 /**
  * Continuously emit flame particles from the die while it's in motion. Each particle is
@@ -49,7 +50,7 @@ export function fire(options = {}) {
             let killed = false;
 
             function spawn() {
-                const material = new THREE.SpriteMaterial({
+                const material = rawMaterial(THREE.SpriteMaterial, {
                     map: texture,
                     transparent: true,
                     opacity: 0,
