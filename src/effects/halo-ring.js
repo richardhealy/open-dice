@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { easeOutCubic } from './base.js';
+import { rawMaterial } from '../color.js';
 
 /**
  * Spawn a flat glowing torus beneath the die that expands, rises, and fades. The ring is
@@ -26,7 +27,7 @@ export function haloRing(options = {}) {
             const scene = roller.scene;
             const ring = new THREE.Mesh(
                 new THREE.TorusGeometry(startRadius, tubeRadius, 10, 48),
-                new THREE.MeshBasicMaterial({
+                rawMaterial(THREE.MeshBasicMaterial, {
                     color, transparent: true, opacity: 0.9,
                     blending: THREE.AdditiveBlending, depthWrite: false,
                 }),

@@ -1,5 +1,7 @@
 
 import * as THREE from 'three';
+import { RAW, rawMaterial } from './color.js';
+import { softShadowMapType } from './renderer-options.js';
 
 export let scene, camera, renderer, up, floor, directionalLight;
 
@@ -21,14 +23,15 @@ export function initScene() {
     camera.updateProjectionMatrix();
 
     renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+    renderer.outputColorSpace = RAW;
     renderer.setSize(window.innerWidth, window.innerHeight);
     renderer.shadowMap.enabled = true;
-    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.shadowMap.type = softShadowMapType();
     const sceneContainer = document.getElementById('scene-container');
     sceneContainer.appendChild(renderer.domElement);
-    const ambientLight = new THREE.AmbientLight(0xffffff, 0.8);
+    const ambientLight = new THREE.AmbientLight(0xffffff, 0.8 * Math.PI);
     scene.add(ambientLight);
-    directionalLight = new THREE.DirectionalLight(0xffffff, 0.8);
+    directionalLight = new THREE.DirectionalLight(0xffffff, 0.8 * Math.PI);
     directionalLight.position.set(5, 10, 12);
     directionalLight.castShadow = true;
     directionalLight.shadow.mapSize.width = 2048;
@@ -46,7 +49,7 @@ export function initScene() {
 
     // Floor
     const floorGeometry = new THREE.PlaneGeometry(50, 50, 1, 1);
-    const floorMaterial = new THREE.ShadowMaterial({ opacity: 0.5 });
+    const floorMaterial = rawMaterial(THREE.ShadowMaterial, { opacity: 0.5 });
     floor = new THREE.Mesh(floorGeometry, floorMaterial);
     floor.rotation.x = -Math.PI / 2;
     floor.position.y = -0.05;

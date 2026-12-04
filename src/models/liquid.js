@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { splitAtNeck, liquidBody, sampleCloud, surfaceHeight } from './liquid-geometry.js';
+import { rawColor, rawMaterial } from '../color.js';
 
 /**
  * The liquid inside a model die at run time: a spring-damped slosh fed by the roller, the
@@ -59,7 +60,7 @@ export function liquidUniforms(liquid) {
     return {
         uSurfaceNormal: { value: new THREE.Vector3(0, 1, 0) },
         uSurfaceHeight: { value: 0 },
-        uSurfaceColor: { value: new THREE.Color(liquid.surfaceColor) },
+        uSurfaceColor: { value: rawColor(liquid.surfaceColor) },
         uRipple: { value: new THREE.Vector3(0, 0, SLOSH.rippleFrequency) },   // amplitude, phase, frequency
     };
 }
@@ -67,7 +68,9 @@ export function liquidUniforms(liquid) {
 /**
  * Cut the draught at its surface: a fragment above the (rippled) surface plane is discarded,
  * and a back face, seen through the hole the cut opens, shades as the flat top in the surface
- * colour. Written against three r130's meshphysical chunks.
+ * colour. Written against three r162+'s meshphysical chunks: `nonPerturbedNormal` (the normal
+ * clearcoat starts from) is declared in normal_fragment_begin; `geometryNormal` comes later, from
+ * `normal`, in lights_fragment_begin.
  */
 export function patchLiquidShader(shader, uniforms) {
     Object.assign(shader.uniforms, uniforms);
@@ -95,15 +98,15 @@ export function patchLiquidShader(shader, uniforms) {
             '#include <normal_fragment_begin>',
             'if (!gl_FrontFacing) {',
             '    normal = normalize((viewMatrix * vec4(uSurfaceNormal, 0.0)).xyz);',
-            '    geometryNormal = normal;',
+            '    nonPerturbedNormal = normal;',
             '}',
         ].join('\n'));
 }
 
 /** The draught's material for one die. Every liquid material shares one program (same patch text). */
 export function createLiquidMaterial(liquid, uniforms) {
-    const material = new THREE.MeshPhysicalMaterial({
-        color: new THREE.Color(liquid.color),
+    const material = rawMaterial(THREE.MeshPhysicalMaterial, {
+        color: rawColor(liquid.color),
         roughness: 0.25,
         metalness: 0,
         clearcoat: 1,
@@ -111,7 +114,7 @@ export function createLiquidMaterial(liquid, uniforms) {
         side: THREE.DoubleSide,
     });
     if (liquid.glow) {
-        material.emissive = new THREE.Color(liquid.glow.color);
+        material.emissive = rawColor(liquid.glow.color);
         material.emissiveIntensity = liquid.glow.intensity;
     } else {
         material.emissiveIntensity = 0;
@@ -123,8 +126,8 @@ export function createLiquidMaterial(liquid, uniforms) {
 
 /** The glass shell's material: the inner shell faces inward without depth writes, the outer faces outward with them. */
 export function createGlassMaterial(glass, { inner }) {
-    return new THREE.MeshPhysicalMaterial({
-        color: new THREE.Color(glass.color),
+    return rawMaterial(THREE.MeshPhysicalMaterial, {
+        color: rawColor(glass.color),
         roughness: glass.roughness,
         metalness: 0,
         clearcoat: 1,
@@ -187,7 +190,7 @@ export function buildLiquidTemplate(template, model, hull) {
         console.warn(`open-dice-dnd: nothing lies below its liquid neck in model "${model.src}"; the model keeps its own look and the draught is drawn inside it.`);
     }
     const body = liquidBody(hull, liquid.thickness);
-    const bodyMesh = new THREE.Mesh(body.geometry, new THREE.MeshBasicMaterial({ color: new THREE.Color(liquid.color) }));
+    const bodyMesh = new THREE.Mesh(body.geometry, rawMaterial(THREE.MeshBasicMaterial, { color: rawColor(liquid.color) }));
     bodyMesh.name = 'liquid-body';
     bodyMesh.userData.liquid = 'body';
     template.add(bodyMesh);

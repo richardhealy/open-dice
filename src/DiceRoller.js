@@ -12,12 +12,13 @@ import { collectSetImages } from './sets/face-materials.js';
 import { collectSetDecalSources } from './sets/decals.js';
 import { setTextureAnisotropy } from './sets/texture-cache.js';
 import { resolvePixelRatio, clampPixelRatioToBuffer } from './pixel-ratio.js';
-import { rendererOptions, readGpuInfo } from './renderer-options.js';
+import { rendererOptions, readGpuInfo, softShadowMapType } from './renderer-options.js';
 import { ClassicTextureCache } from './classic-textures.js';
 import { PLACEHOLDER_MATERIAL } from './sets/face-materials.js';
 import { GRAVITY_Y, SOLVER_ITERATIONS, CONTACT, applyThrow, isDieSettled, trackRestSteps } from './physics-config.js';
 import { describeWorld, readState, STATE_SIZE } from './physics-sim.js';
 import { predict, warmPrediction } from './prediction.js';
+import { RAW, rawMaterial } from './color.js';
 
 const DIE_TYPES = ['d4', 'd6', 'd8', 'd10', 'd12', 'd20', 'd100'];
 
@@ -183,22 +184,27 @@ export class DiceRoller {
         this.camera.updateProjectionMatrix();
 
         this.renderer = new THREE.WebGLRenderer(rendererOptions({ powerPreference: this._powerPreference }));
+        // No colour management, as in 1.x on three r130: colours and textures reach the canvas
+        // as written (see color.js).
+        this.renderer.outputColorSpace = RAW;
         this.pixelRatio = clampPixelRatioToBuffer(this.pixelRatio, this.width, this.height, this.renderer.capabilities.maxTextureSize);
         this.renderer.setPixelRatio(this.pixelRatio);
         this.renderer.setSize(this.width, this.height);
         // Set textures are filtered anisotropically so numerals stay sharp on tilted faces.
         setTextureAnisotropy(this.renderer.capabilities.getMaxAnisotropy());
         this.renderer.shadowMap.enabled = true;
-        this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+        this.renderer.shadowMap.type = softShadowMapType();
         // A block canvas: an inline one leaves a gap under it, and a container sized by its
         // content would then grow by that gap on every resize.
         this.renderer.domElement.style.display = 'block';
         this.container.appendChild(this.renderer.domElement);
 
-        const ambientLight = new THREE.AmbientLight(0xffffff, 0.8);
+        // three r155 dropped "legacy" light units, which scaled every light by π; the same
+        // intensities times π light the dice exactly as before.
+        const ambientLight = new THREE.AmbientLight(0xffffff, 0.8 * Math.PI);
         this.scene.add(ambientLight);
 
-        this.directionalLight = new THREE.DirectionalLight(0xffffff, 0.8);
+        this.directionalLight = new THREE.DirectionalLight(0xffffff, 0.8 * Math.PI);
         this.directionalLight.position.set(5, 10, 12);
         this.directionalLight.castShadow = true;
         this.directionalLight.shadow.mapSize.width = 2048;
@@ -214,7 +220,7 @@ export class DiceRoller {
         this.scene.add(this.directionalLight);
 
         const floorGeometry = new THREE.PlaneGeometry(50, 50, 1, 1);
-        const floorMaterial = new THREE.ShadowMaterial({ opacity: 0.5 });
+        const floorMaterial = rawMaterial(THREE.ShadowMaterial, { opacity: 0.5 });
         this.floor = new THREE.Mesh(floorGeometry, floorMaterial);
         this.floor.rotation.x = -Math.PI / 2;
         this.floor.position.y = -0.05;

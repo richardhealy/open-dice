@@ -33,6 +33,8 @@ npm install open-dice-dnd
 npm install three cannon-es
 ```
 
+OpenDice 2.x supports three.js **r162 and later** (tested on r162 and r187). Apps on an older three stay on 1.x, which needs three r130. TypeScript declarations ship with the package.
+
 ---
 
 ## 🚀 Quick Start
@@ -641,6 +643,16 @@ new DiceRoller({
 });
 ```
 
+**Colours in your own effect.** The dice canvas draws without colour management (as OpenDice always has): a colour reaches the screen exactly as written. three r152+ converts a hex or CSS colour to linear when `THREE.ColorManagement` is on (its default), which makes it look darker in OpenDice. Set your effect's colours with the same helpers the built-in effects use:
+
+```js
+import * as THREE from 'three';
+import { rawColor, rawMaterial } from 'open-dice-dnd';
+
+const material = rawMaterial(THREE.SpriteMaterial, { color: 0xff8800, transparent: true });
+material.color.copy(rawColor('#66ccff'));   // later changes too
+```
+
 ---
 
 ## 🎲 Dice types
@@ -656,6 +668,17 @@ new DiceRoller({
 | `d100` | 0–99 (two d10s) |
 
 ---
+
+## 🔄 Migrating from 1.x to 2.0
+
+2.0 moves OpenDice to current three.js ([#20](https://github.com/richardhealy/open-dice/issues/20)) and ships TypeScript declarations ([#7](https://github.com/richardhealy/open-dice/issues/7)). The JavaScript API is unchanged: every 1.14 call works as before.
+
+- **three r162 or later is required** (`peerDependencies: { "three": ">=0.162.0" }`). three is no longer also a regular dependency, so your app's copy is the only one. Upgrade three in your app along with OpenDice. Apps that must stay on three r130 stay on OpenDice 1.x.
+- **WebGL 2.** three r163 and later draw with WebGL 2 only, which every current browser has.
+- **Same look.** The roller still draws without colour management and with the same lighting: three's colour management (r152) and light units (r155) are compensated, so classic dice match 1.x pixel for pixel in the render tests. Design and model dice use three's physically based materials, whose shading three itself refines between releases; on current three they can look a few percent darker than on r130.
+- **Your own effects:** a colour you give three directly in a custom effect is now converted by three's colour management unless you set it with `rawColor()` / `rawMaterial()` (see *Writing your own effect*). Colours passed to the built-in effects are unaffected.
+- **Your own shaders:** if you patch OpenDice's materials with `onBeforeCompile`, use the shader chunk names of your three release (for example `nonPerturbedNormal` replaced r130's `geometryNormal` in `normal_fragment_begin`).
+- **TypeScript:** declarations for the whole public API ship in `types/`. Remove any local `declare module 'open-dice-dnd'` file.
 
 ## 🔄 Migrating from 1.1.x to 1.2.0
 
@@ -748,6 +771,17 @@ npm run build
 ---
 
 ## 📝 Changelog
+
+### [2.0.0] - 2026-12-04
+
+Current three.js and TypeScript. See *Migrating from 1.x to 2.0*.
+
+- three r162 and later ([#20](https://github.com/richardhealy/open-dice/issues/20)), tested on r162 and r187. `three` is a peer dependency only (`>=0.162.0`). The removed texture encodings are gone from the build, so bundlers that reject missing exports (Turbopack, Next.js) build again.
+- The dice look as they did: no colour management on the roller's canvas (output linear, colours and textures as written), and light intensities scaled by π for the light units three r155 adopted. Classic dice match the 1.x render baselines.
+- The liquid in model dice draws again on current three (its shader patch used a name three renamed).
+- Soft shadows use `PCFShadowMap` from three r182, which made it soft and deprecated `PCFSoftShadowMap`; no console warning.
+- `rawColor()`, `rawMaterial()` and `RAW` are exported for custom effects that want OpenDice's colours.
+- TypeScript declarations for the public API, including `open-dice-dnd/gltf` ([#7](https://github.com/richardhealy/open-dice/issues/7)).
 
 ### [1.14.0] - 2026-12-04
 

@@ -10,6 +10,7 @@ import { makeRecordingCanvas, callsNamed } from './helpers/canvas-stub.js';
 import { GEM, INLAY, GLOW, NO_EDGE, CIRCUIT, VINES, EMBLEM, IMAGE, GLOW_ALL, BODY_IMAGE_SRC, DECOR_IMAGE_SRC, NORMAL_IMAGE_SRC } from './helpers/sets.js';
 import { hexToRgb, scaleColor } from '../../src/sets/color.js';
 import { getEmblem } from '../../src/sets/decor/emblems.js';
+import { RAW } from '../../src/color.js';
 
 function geometryWithGroups(count) {
     const g = new THREE.BufferGeometry();
@@ -43,8 +44,8 @@ describe('buildFaceMaterials', () => {
         expect(mats).toHaveLength(3);
         for (const m of mats) {
             expect(m).toBeInstanceOf(THREE.MeshPhongMaterial);
-            expect(m.color.getHex()).toBe(0xf0f0f0);
-            expect(m.specular.getHex()).toBe(0x172022);
+            expect(m.color.getHex(RAW)).toBe(0xf0f0f0);
+            expect(m.specular.getHex(RAW)).toBe(0x172022);
             expect(m.shininess).toBe(40);
             expect(m.flatShading).toBe(true);
             expect(m.map).toBeInstanceOf(THREE.Texture);
@@ -81,7 +82,7 @@ describe('buildFaceMaterials', () => {
     it('gem set: gold edge at index 0, physical faces with albedo, MR and the shared normal map', () => {
         const mats = buildFaceMaterials({ type: 'd20', geometry: geometryWithGroups(3), faces: FACES, set: GEM });
         expect(mats[0]).toBeInstanceOf(THREE.MeshPhysicalMaterial);
-        expect(mats[0].color.getHexString()).toBe('d4af37');
+        expect(mats[0].color.getHexString(RAW)).toBe('d4af37');
         expect(mats[0].metalness).toBe(1);
         for (const m of mats.slice(1)) {
             expect(m).toBeInstanceOf(THREE.MeshPhysicalMaterial);
@@ -90,7 +91,7 @@ describe('buildFaceMaterials', () => {
             expect(m.metalnessMap).toBe(m.roughnessMap);
             expect(m.normalMap).toBeInstanceOf(THREE.Texture);
             expect(m.emissiveMap).toBeNull();
-            expect(m.emissive.getHexString()).toBe('ff2d55');
+            expect(m.emissive.getHexString(RAW)).toBe('ff2d55');
         }
         expect(mats[1].normalMap).toBe(mats[2].normalMap);
         expect(mats[1].map).not.toBe(mats[2].map);
@@ -103,11 +104,11 @@ describe('buildFaceMaterials', () => {
         expect(inlay[1].emissiveMap).toBeNull();
         const glow = buildFaceMaterials({ type: 'd6', geometry: geometryWithGroups(2), faces: [null, { text: '6' }], set: GLOW });
         expect(glow[1].emissiveMap).toBeInstanceOf(THREE.Texture);
-        expect(glow[1].emissive.getHexString()).toBe('ffffff');
+        expect(glow[1].emissive.getHexString(RAW)).toBe('ffffff');
         expect(glow[1].emissiveIntensity).toBe(1.6);
         expect(glow[1].normalMap).toBeInstanceOf(THREE.Texture);
         expect(glow[1].roughnessMap).toBeNull();
-        expect(glow[0].color.getHexString()).toBe('5c5f66');   // iron edge
+        expect(glow[0].color.getHexString(RAW)).toBe('5c5f66');   // iron edge
     });
 
     it("edge 'none': index 0 is a body material over a blank face, not a metal", () => {
@@ -274,7 +275,7 @@ describe('buildFaceMaterials: map modes, images and shared emissive intensity', 
     it('glow numerals, a glowing body and glowing decor share one intensity: the brightest at full, the others scaled (Review Focus 5)', () => {
         const m = build(GLOW_ALL, 'd20', [null, { text: '7' }])[1];
         expect(m.emissiveIntensity).toBe(1.6);
-        expect(m.emissive.getHexString()).toBe('ffffff');
+        expect(m.emissive.getHexString(RAW)).toBe('ffffff');
         const em = m.emissiveMap.image;
         const fills = callsNamed(em, 'set:fillStyle').map((c) => c.args[0]);
         expect(fills[0]).toBe('#000000');                                                                 // starts black

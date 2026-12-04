@@ -5,6 +5,7 @@ import { clearDiceSetCaches } from '../../src/sets/texture-cache.js';
 import { createDie, getDieValue } from '../../src/dice.js';
 import { makeRecordingCanvas } from './helpers/canvas-stub.js';
 import { GEM } from './helpers/sets.js';
+import { RAW } from '../../src/color.js';
 
 const TYPES = ['d4', 'd6', 'd8', 'd10', 'd12', 'd20', 'd100'];
 
@@ -26,7 +27,7 @@ describe('createDie with dice sets', () => {
             expect(die.type).toBe(type);
             for (const m of die.mesh.material) {
                 expect(m).toBeInstanceOf(THREE.MeshPhongMaterial);
-                expect(m.color.getHex()).toBe(0xf0f0f0);
+                expect(m.color.getHex(RAW)).toBe(0xf0f0f0);
             }
         }
     });
@@ -35,7 +36,7 @@ describe('createDie with dice sets', () => {
         for (const type of TYPES) {
             const die = createDie(type, true, true, undefined, undefined, null, null, null, null, null, null, false, null, null, { set: GEM });
             expect(die.mesh.material[0]).toBeInstanceOf(THREE.MeshPhysicalMaterial);
-            expect(die.mesh.material[0].color.getHexString()).toBe('d4af37');
+            expect(die.mesh.material[0].color.getHexString(RAW)).toBe('d4af37');
             expect(die.mesh.material.at(-1)).toBeInstanceOf(THREE.MeshPhysicalMaterial);
             expect(die.mesh.material.at(-1).map).toBeInstanceOf(THREE.Texture);
         }
@@ -92,7 +93,7 @@ describe('createDie with dice sets', () => {
             const belt = die.mesh.material[11];
             expect(belt).toBeInstanceOf(THREE.MeshPhysicalMaterial);
             expect(belt).not.toBe(die.mesh.material[0]);
-            expect(belt.color.getHexString()).toBe('ffffff');        // a face material (white multiplier), not gold
+            expect(belt.color.getHexString(RAW)).toBe('ffffff');        // a face material (white multiplier), not gold
             expect(belt.map).toBeInstanceOf(THREE.Texture);          // painted body, which the edge never has
             // The belt never counts as a face: a settled d10 still reports a kite value.
             const [value] = getDieValue(die, new THREE.Vector3(0, 1, 0));

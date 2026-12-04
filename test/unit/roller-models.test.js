@@ -12,6 +12,7 @@ import { getDieValue, dieMaterials, createDie } from '../../src/dice.js';
 import { glow } from '../../src/effects/glow.js';
 import { isBodySettled } from '../../src/physics-config.js';
 import { cubeDesign, boxScene, liquidCubeDesign, flaskScene } from './helpers/models.js';
+import { RAW } from '../../src/color.js';
 
 const proto = DiceRoller.prototype;
 
@@ -201,13 +202,13 @@ describe('effects and fades reach model materials', () => {
         now.mockReturnValue(0);
         const effect = glow({ color: 0xff0000, duration: 100 }).create({ die });
         const materials = dieMaterials(die).filter((m) => m.emissive);
-        const before = materials.map((m) => m.emissive.getHex());
+        const before = materials.map((m) => m.emissive.getHex(RAW));
         now.mockReturnValue(15);
         effect.update();
-        expect(materials.every((m, i) => m.emissive.getHex() !== before[i])).toBe(true);
+        expect(materials.every((m, i) => m.emissive.getHex(RAW) !== before[i])).toBe(true);
         now.mockReturnValue(100);
         expect(effect.update()).toBe(true);
-        expect(materials.map((m) => m.emissive.getHex())).toEqual(before);
+        expect(materials.map((m) => m.emissive.getHex(RAW))).toEqual(before);
         now.mockRestore();
     });
 

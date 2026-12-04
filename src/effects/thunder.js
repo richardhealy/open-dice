@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { rawMaterial } from '../color.js';
 
 /**
  * Thunder effect: heavy concussive shockwave rings expand outward across the floor from
@@ -91,7 +92,7 @@ export function thunder(options = {}) {
             let killed = false;
 
             function spawnRing() {
-                const material = new THREE.MeshBasicMaterial({
+                const material = rawMaterial(THREE.MeshBasicMaterial, {
                     color: ringColor,
                     transparent: true, opacity: 0.95,
                     blending: THREE.AdditiveBlending,
@@ -106,7 +107,7 @@ export function thunder(options = {}) {
             }
 
             function spawnDust() {
-                const material = new THREE.SpriteMaterial({
+                const material = rawMaterial(THREE.SpriteMaterial, {
                     map: dustTexture, color: dustColor,
                     transparent: true, opacity: 0,
                     blending: THREE.NormalBlending,

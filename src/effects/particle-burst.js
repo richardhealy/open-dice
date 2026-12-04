@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { getSparkTexture } from './sprite-texture.js';
+import { rawMaterial } from '../color.js';
 
 /**
  * One-shot burst of glowing spark sprites from the die. Each particle is a billboard
@@ -34,7 +35,7 @@ export function particleBurst(options = {}) {
             const particles = [];
 
             for (let i = 0; i < count; i++) {
-                const material = new THREE.SpriteMaterial({
+                const material = rawMaterial(THREE.SpriteMaterial, {
                     map: texture,
                     color,
                     transparent: true,

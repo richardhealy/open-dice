@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { rawMaterial } from '../color.js';
 
 /**
  * Rain rotating rectangle confetti from the die. Each piece picks a random color from
@@ -32,7 +33,7 @@ export function confetti(options = {}) {
                 const color = colors[Math.floor(Math.random() * colors.length)];
                 const mesh = new THREE.Mesh(
                     sharedGeometry,
-                    new THREE.MeshBasicMaterial({
+                    rawMaterial(THREE.MeshBasicMaterial, {
                         color, side: THREE.DoubleSide,
                         transparent: true, opacity: 1,
                     })

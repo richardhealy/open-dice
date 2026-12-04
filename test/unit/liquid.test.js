@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { buildHull } from '../../src/models/hull.js';
 import { liquidBody, sampleCloud } from '../../src/models/liquid-geometry.js';
 import { SLOSH, createSlosh, liquidUniforms, patchLiquidShader, createLiquidMaterial, createGlassMaterial, updateSurface } from '../../src/models/liquid.js';
+import { RAW } from '../../src/color.js';
 
 const DT = 1 / 60;
 const LIQUID = { color: '#B3122A', surfaceColor: '#FF8A96', glow: { color: '#FF3B4E', intensity: 0.3 }, level: 0.5, thickness: 0.06, glass: { color: '#FFE9EC', opacity: 0.35, roughness: 0.08 }, neck: null, slosh: 1 };
@@ -63,8 +64,22 @@ describe('the shader patch', () => {
         expect(s.fragmentShader).toContain('discard;');
         expect(s.fragmentShader.indexOf('discard;')).toBeGreaterThan(s.fragmentShader.indexOf('#include <clipping_planes_fragment>'));
         expect(s.fragmentShader).toContain('if (!gl_FrontFacing) diffuseColor.rgb = uSurfaceColor;');
-        expect(s.fragmentShader).toContain('geometryNormal = normal;');
-        expect(uniforms.uSurfaceColor.value.getHexString()).toBe('ff8a96');
+        expect(s.fragmentShader).toContain('nonPerturbedNormal = normal;');
+        expect(uniforms.uSurfaceColor.value.getHexString(RAW)).toBe('ff8a96');
+    });
+
+    it('patches the real physical shader of the installed three: every anchor exists, every name it assigns is declared', () => {
+        const { vertexShader, fragmentShader } = THREE.ShaderLib.physical;
+        for (const chunk of ['common', 'project_vertex']) expect(vertexShader).toContain(`#include <${chunk}>`);
+        for (const chunk of ['common', 'clipping_planes_fragment', 'color_fragment', 'normal_fragment_begin']) expect(fragmentShader).toContain(`#include <${chunk}>`);
+        // The patch assigns these right after normal_fragment_begin, so that chunk must declare them.
+        expect(THREE.ShaderChunk.normal_fragment_begin).toMatch(/vec3 normal\b/);
+        expect(THREE.ShaderChunk.normal_fragment_begin).toMatch(/vec3 nonPerturbedNormal\b/);
+        expect(THREE.ShaderChunk.color_fragment).toBeDefined();
+        const s = { uniforms: {}, vertexShader, fragmentShader };
+        patchLiquidShader(s, liquidUniforms(LIQUID));
+        expect(s.fragmentShader).toContain('nonPerturbedNormal = normal;');
+        expect(s.fragmentShader).not.toContain('geometryNormal = normal;');
     });
 
     it('every liquid material compiles to one program with its own uniforms', () => {
@@ -77,7 +92,7 @@ describe('the shader patch', () => {
         expect(s.uniforms.uSurfaceHeight).toBe(a.userData.liquid.uSurfaceHeight);
         expect(a.side).toBe(THREE.DoubleSide);
         expect(a.transparent).toBe(false);
-        expect(a.emissive.getHexString()).toBe('ff3b4e');
+        expect(a.emissive.getHexString(RAW)).toBe('ff3b4e');
         expect(a.emissiveIntensity).toBe(0.3);
         expect(createLiquidMaterial({ ...LIQUID, glow: null }, liquidUniforms(LIQUID)).emissiveIntensity).toBe(0);
     });
@@ -89,7 +104,7 @@ describe('the shader patch', () => {
             expect(m.transparent).toBe(true);
             expect(m.opacity).toBe(0.35);
             expect(m.roughness).toBe(0.08);
-            expect(m.color.getHexString()).toBe('ffe9ec');
+            expect(m.color.getHexString(RAW)).toBe('ffe9ec');
         }
         expect(inner.side).toBe(THREE.BackSide);
         expect(inner.depthWrite).toBe(false);

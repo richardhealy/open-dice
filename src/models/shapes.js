@@ -4,6 +4,7 @@ import { buildHull, sphereDirections } from './hull.js';
 import { writeGlb } from './glb.js';
 import { MODEL_DIE_TYPES, CLASSIC_RADIUS } from './spec.js';
 import { D4_GEOMETRY, D6_GEOMETRY, D8_GEOMETRY, D10_GEOMETRY, D12_GEOMETRY, D20_GEOMETRY } from '../geometry.js';
+import { rawMaterial } from '../color.js';
 
 /**
  * Exact die shapes for hosts that want a texturing service (or an artist) to paint a die
@@ -39,13 +40,13 @@ export function dieShape(type, { rounding = 0.06, stopper = null } = {}) {
         for (const d of directions) points.push(centre.clone().addScaledVector(d, rho));
     }
     const group = new THREE.Group();
-    const body = new THREE.Mesh(new ConvexGeometry(points), new THREE.MeshStandardMaterial({ color: 0xb8b8c0, roughness: 0.4 }));
+    const body = new THREE.Mesh(new ConvexGeometry(points), rawMaterial(THREE.MeshStandardMaterial, { color: 0xb8b8c0, roughness: 0.4 }));
     body.name = 'body';
     group.add(body);
     if (stopper) {
         const top = Math.max(...points.map((p) => p.y));
         const geometry = new THREE.CylinderGeometry(stopper.radius * 0.92, stopper.radius, stopper.height, 24).toNonIndexed();
-        const cap = new THREE.Mesh(geometry, new THREE.MeshStandardMaterial({ color: 0x8b5a2b, roughness: 0.8 }));
+        const cap = new THREE.Mesh(geometry, rawMaterial(THREE.MeshStandardMaterial, { color: 0x8b5a2b, roughness: 0.8 }));
         cap.name = 'stopper';
         // Seated a little into the top so the join has no gap.
         cap.position.y = top + stopper.height * 0.05;

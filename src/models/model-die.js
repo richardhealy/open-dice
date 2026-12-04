@@ -5,6 +5,7 @@ import { loadedModel } from './loader.js';
 import { labelStyle, labelTexture, labelDecalTexture, labelGeometry } from './labels.js';
 import { MODEL_DIE_VALUES } from './spec.js';
 import { buildLiquidTemplate, attachLiquid } from './liquid.js';
+import { rawMaterial } from '../color.js';
 
 /**
  * A model die: a host-supplied 3D model whose convex hull is the physics body, read through
@@ -32,9 +33,9 @@ export function modelHull(model) {
 const templates = new WeakMap();
 
 /**
- * The roller renders in linear space (three r130's default output), the way the procedural
- * dice's canvas textures are painted. Loaders such as GLTFLoader tag colour textures sRGB,
- * which would decode them darker; read them as they are instead, like every other die.
+ * The roller draws without colour management (see color.js), the way the procedural dice's
+ * canvas textures are painted. Loaders such as GLTFLoader tag colour textures sRGB, which
+ * would decode them darker; read them as they are instead, like every other die.
  */
 function linearColourTextures(object) {
     object.traverse((o) => {
@@ -43,8 +44,8 @@ function linearColourTextures(object) {
             if (!material) continue;
             for (const slot of ['map', 'emissiveMap']) {
                 const texture = material[slot];
-                if (texture && texture.encoding === THREE.sRGBEncoding) {
-                    texture.encoding = THREE.LinearEncoding;
+                if (texture && texture.colorSpace === THREE.SRGBColorSpace) {
+                    texture.colorSpace = THREE.NoColorSpace;
                     material.needsUpdate = true;
                 }
             }
@@ -153,7 +154,7 @@ export function createModelDie({ type, model, set, visible = true, targetNumber,
             const value = swap(label.value);
             const text = isSecret ? '?' : String(value);
             const decal = !isSecret && decals && decalRegistry ? decals[value] : null;
-            const labelMaterial = new THREE.MeshStandardMaterial({
+            const labelMaterial = rawMaterial(THREE.MeshStandardMaterial, {
                 map: labelTexture(text, style, fit),
                 transparent: true,
                 depthWrite: false,

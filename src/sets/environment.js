@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { rawMaterial } from '../color.js';
 
 /**
  * A small procedural "room": a dark shell seen from inside and a few bright panels. Run
@@ -10,12 +11,12 @@ export function createRoomScene() {
     const room = new THREE.Scene();
     const box = new THREE.BoxGeometry(1, 1, 1);
 
-    const shell = new THREE.Mesh(box, new THREE.MeshBasicMaterial({ color: 0x141418, side: THREE.BackSide }));
+    const shell = new THREE.Mesh(box, rawMaterial(THREE.MeshBasicMaterial, { color: 0x141418, side: THREE.BackSide }));
     shell.scale.set(30, 30, 30);
     room.add(shell);
 
     const panel = (rgb, position, scale) => {
-        const mesh = new THREE.Mesh(box, new THREE.MeshBasicMaterial({ color: new THREE.Color(...rgb) }));
+        const mesh = new THREE.Mesh(box, rawMaterial(THREE.MeshBasicMaterial, { color: new THREE.Color(...rgb) }));
         mesh.position.set(...position);
         mesh.scale.set(...scale);
         room.add(mesh);

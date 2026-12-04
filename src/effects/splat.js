@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { rawMaterial } from '../color.js';
 
 /**
  * Splat effects — drip particles fly off the tumbling die, hit the floor, and leave
@@ -153,7 +154,7 @@ function createSplatEffect(config) {
             let killed = false;
 
             function spawnDrip() {
-                const material = new THREE.MeshBasicMaterial({
+                const material = rawMaterial(THREE.MeshBasicMaterial, {
                     color, transparent: true, opacity: 0.95, depthWrite: false,
                 });
                 const mesh = new THREE.Mesh(dripGeometry, material);
@@ -172,7 +173,7 @@ function createSplatEffect(config) {
             }
 
             function spawnSplat(x, z) {
-                const material = new THREE.MeshBasicMaterial({
+                const material = rawMaterial(THREE.MeshBasicMaterial, {
                     map: getSplatTextureVariant(),
                     color, transparent: true, opacity: 0.1,
                     depthWrite: false,
@@ -196,7 +197,7 @@ function createSplatEffect(config) {
             }
 
             function spawnSmoke(x, z) {
-                const material = new THREE.SpriteMaterial({
+                const material = rawMaterial(THREE.SpriteMaterial, {
                     map: smokeTexture, color: smokeColor,
                     transparent: true, opacity: 0,
                     blending: THREE.NormalBlending,

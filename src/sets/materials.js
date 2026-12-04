@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { materialEmissiveIntensity } from './face-painter.js';
+import { rawColor, rawMaterial } from '../color.js';
 
 /** Metal presets shared by edges, decoration and inlay numerals. */
 export const METALS = Object.freeze({
@@ -24,8 +25,8 @@ export const FAMILY_DEFAULTS = Object.freeze({
 export function createEdgeMaterial(set, blankMap = null) {
     const metal = set.edge && set.edge.metal !== 'none' ? METALS[set.edge.metal] : null;
     if (metal) {
-        return new THREE.MeshPhysicalMaterial({
-            color: new THREE.Color(metal.color),
+        return rawMaterial(THREE.MeshPhysicalMaterial, {
+            color: rawColor(metal.color),
             roughness: metal.roughness,
             metalness: metal.metalness,
             envMapIntensity: metal.envMapIntensity,
@@ -44,7 +45,7 @@ export function createEdgeMaterial(set, blankMap = null) {
 export function createFaceMaterial(set, maps) {
     const body = set.body;
     const params = {
-        color: new THREE.Color('#ffffff'),
+        color: rawColor('#ffffff'),
         map: maps.map || null,
         roughness: maps.mr ? 1 : body.roughness,
         metalness: maps.mr ? 1 : body.metalness,
@@ -61,15 +62,15 @@ export function createFaceMaterial(set, maps) {
         params.normalMap = maps.normal;
         params.normalScale = new THREE.Vector2(1, 1);
     }
-    const material = new THREE.MeshPhysicalMaterial(params);
+    const material = rawMaterial(THREE.MeshPhysicalMaterial, params);
     if (maps.emissive) {
         // The emissive map carries every glowing layer (numerals, body pattern, decoration,
         // emblems) painted relative to the brightest; that brightest intensity is the material's.
         material.emissiveMap = maps.emissive;
-        material.emissive = new THREE.Color('#ffffff');
+        material.emissive = rawColor('#ffffff');
         material.emissiveIntensity = materialEmissiveIntensity(set);
     } else if (body.glow) {
-        material.emissive = new THREE.Color(body.glow.color);
+        material.emissive = rawColor(body.glow.color);
         material.emissiveIntensity = body.glow.intensity;
     }
     return material;

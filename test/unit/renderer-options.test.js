@@ -122,3 +122,15 @@ describe('getGpuInfo', () => {
         expect({ renderer: null, getGpuInfo: proto.getGpuInfo }.getGpuInfo()).toEqual({ gpu: null, powerPreference: null });
     });
 });
+
+describe('softShadowMapType', () => {
+    it('is PCFSoftShadowMap before r182 and PCFShadowMap (soft since r182) from it', async () => {
+        const THREE = await import('three');
+        const { softShadowMapType } = await import('../../src/renderer-options.js');
+        expect(softShadowMapType('162')).toBe(THREE.PCFSoftShadowMap);
+        expect(softShadowMapType('181')).toBe(THREE.PCFSoftShadowMap);
+        expect(softShadowMapType('182')).toBe(THREE.PCFShadowMap);
+        expect(softShadowMapType('187dev')).toBe(THREE.PCFShadowMap);
+        expect(softShadowMapType()).toBe(parseInt(THREE.REVISION, 10) >= 182 ? THREE.PCFShadowMap : THREE.PCFSoftShadowMap);
+    });
+});

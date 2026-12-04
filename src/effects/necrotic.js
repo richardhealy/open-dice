@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { rawMaterial } from '../color.js';
 
 /**
  * Necrotic effect: curving dark waveforms snake inward toward the die from the surrounding
@@ -133,7 +134,7 @@ export function necrotic(options = {}) {
                 const geometry = new THREE.BufferGeometry();
                 geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
 
-                const material = new THREE.LineBasicMaterial({
+                const material = rawMaterial(THREE.LineBasicMaterial, {
                     color: waveColor,
                     transparent: true, opacity: 0,
                     blending: THREE.AdditiveBlending,
@@ -151,7 +152,7 @@ export function necrotic(options = {}) {
             }
 
             function spawnSoul() {
-                const material = new THREE.SpriteMaterial({
+                const material = rawMaterial(THREE.SpriteMaterial, {
                     map: soulTexture, color: soulColor,
                     transparent: true, opacity: 0,
                     blending: THREE.AdditiveBlending,
