@@ -82,16 +82,18 @@ new DiceRoller({
 | Method | Returns | Behavior |
 |---|---|---|
 | `roll(diceConfig)` | `Promise<number>` (total) | Clear scene, roll fresh batch |
-| `addDice(diceConfig)` | `Promise<{total, variances, results}>` | Add dice to active or settled scene, independent batch |
+| `addDice(diceConfig)` | `Promise<{total, variances, results, cancelled?}>` | Add dice to active or settled scene, independent batch. Waits for the dice already rolling to settle first. Resolves with `cancelled: true` (and an empty result) if a later `roll()`/`reset()` wipes the table, or the roller is destroyed, before these dice settle |
 | `reset()` | `Promise<void>` | Fade out and clear all dice |
 | `getCurrentResults()` | `{total, variances, results}` | Re-evaluate every die in the scene |
-| `isRolling()` | `boolean` | True if any batch is still unresolved |
+| `isRolling()` | `boolean` | True if any batch is still unresolved, from the moment `roll()` or `addDice()` returns |
 | `setEffectRules(rules)` | `void` | Replace settled-effect rules at runtime |
 | `preloadDecals(srcs)` | `Promise` | Cache decal images before first roll |
 | `preloadSets(ids)` | `Promise<void>` | Load fonts, reflections, images, decals and models of these designs and paint their faces ahead of the first roll, one die type per idle period |
 | `setDefaultSet(id)` | `void` | Default design for later rolls; `null` returns to classic |
 | `setThrowSpeed(n)` | `void` | |
 | `setThrowSpin(n)` | `void` | |
+| `setSoundVolume(volume)` | `void` | Collision sound volume while running, 0..1 (the `soundVolume` option sets it at start) |
+| `setSoundEnabled(enabled)` | `void` | Mute (`false`) or unmute the collision sounds; the volume is kept |
 | `setPixelRatio(ratio)` | `number` (the ratio now in use) | Redraw at a new pixel ratio while running, e.g. fewer pixels on a GPU that cannot keep up. `undefined` returns to the default; window resizes keep it |
 | `getGpuInfo()` | `{gpu, powerPreference}` | The GPU this roller draws on and the power preference its WebGL context got; `null` when the browser hides either |
 | `destroy()` | `void` | Tear down WebGL, listeners, physics |
@@ -117,6 +119,19 @@ Each entry in the `diceConfig` array passed to `roll()` / `addDice()`:
     ],
 }
 ```
+
+An empty `diceConfig` resolves at once with an empty result (`0` for `roll()`, which still clears the table). The canvas follows its container's size, not only the window's: a side panel opening or any layout change resizes it.
+
+### Spectator replay
+
+To show other players' rolls on everyone's table, replay each one with `addDice()` and the same `rolled` values. Calls stack: each waits for the dice before it to settle. A replay wiped by a local `roll()` resolves as cancelled instead of hanging:
+
+```js
+const result = await roller.addDice(remoteRoll.dice);
+if (result.cancelled) return;   // wiped by a later roll() or reset()
+```
+
+An `addDice()` still waiting for its turn when `roll()` is called is not wiped: its dice have not reached the table yet, so they throw onto the new table once that roll settles. A `roll()` wiped by a later `roll()` still never settles, as before.
 
 ### Result shape
 
@@ -733,6 +748,16 @@ npm run build
 ---
 
 ## 📝 Changelog
+
+### [1.14.0] - 2026-12-04
+
+For hosts that replay other players' rolls with `addDice()` ([#22](https://github.com/richardhealy/open-dice/issues/22)).
+
+- An empty `roll([])` or `addDice([])` resolves at once with an empty result. It used to leave a batch behind that blocked every later `addDice()` until the next `roll()`.
+- An `addDice()` batch wiped by a later `roll()` or `reset()`, or by `destroy()`, before its dice settle now resolves with `{ total: 0, variances: [], results: [], cancelled: true }` instead of staying pending forever. `roll()` is unchanged: a wiped roll's promise still never settles.
+- `isRolling()` is true as soon as `addDice()` returns, as it already was for `roll()`.
+- The canvas follows its container's size through a `ResizeObserver` (window resizes still count), so a side panel opening resizes the dice. A hidden container (no size) is ignored until it shows again. The canvas is now `display: block`, which removes the few pixels of inline gap under it.
+- `setSoundVolume(volume)` and `setSoundEnabled(enabled)` change the collision sounds while the roller runs.
 
 ### [1.13.0] - 2026-11-07
 

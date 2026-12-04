@@ -21,6 +21,11 @@ import { predict, warmPrediction } from './prediction.js';
 
 const DIE_TYPES = ['d4', 'd6', 'd8', 'd10', 'd12', 'd20', 'd100'];
 
+/** The result of a batch with no dice. */
+const emptyResult = () => ({ total: 0, variances: [], results: [] });
+/** What an addDice() batch resolves with when the table is wiped before it settles. */
+const cancelledResult = () => ({ ...emptyResult(), cancelled: true });
+
 /** Resolves in the browser's next idle period (requestIdleCallback), or after a zero timeout without it. */
 function whenIdle() {
     return new Promise((resolve) => {
@@ -97,6 +102,9 @@ export class DiceRoller {
         // prediction that finishes after one is dropped, as if its dice had spawned just before.
         this._pendingPredictions = 0;
         this._predictionQueue = Promise.resolve();
+        // addDice() calls waiting for the table to settle before their prediction starts.
+        // isRolling() counts them from the call; the wait itself does not (it would wait on itself).
+        this._pendingAdds = 0;
         this._tableEpoch = 0;
         // The recorded throw being played back (see _replayStep).
         this._replay = null;
@@ -124,6 +132,31 @@ export class DiceRoller {
 
         this._boundResizeHandler = this._handleResize.bind(this);
         window.addEventListener('resize', this._boundResizeHandler);
+        this._observeContainer();
+    }
+
+    /**
+     * Follow the container's own size (a side panel opening, a layout change), not only the
+     * window's. The window `resize` listener stays: it also catches a change of display
+     * density. The first report, at the size the roller started with, changes nothing (an
+     * explicit `width`/`height` option holds until the container changes), and a container
+     * with no size (hidden) is ignored until it shows again.
+     * @private
+     */
+    _observeContainer() {
+        this._resizeObserver = null;
+        if (typeof ResizeObserver === 'undefined') return;
+        let width = this.container.clientWidth;
+        let height = this.container.clientHeight;
+        this._resizeObserver = new ResizeObserver(() => {
+            const w = this.container.clientWidth;
+            const h = this.container.clientHeight;
+            if (w === 0 || h === 0 || (w === width && h === height)) return;
+            width = w;
+            height = h;
+            this._handleResize();
+        });
+        this._resizeObserver.observe(this.container);
     }
 
     /**
@@ -157,6 +190,9 @@ export class DiceRoller {
         setTextureAnisotropy(this.renderer.capabilities.getMaxAnisotropy());
         this.renderer.shadowMap.enabled = true;
         this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+        // A block canvas: an inline one leaves a gap under it, and a container sized by its
+        // content would then grow by that gap on every resize.
+        this.renderer.domElement.style.display = 'block';
         this.container.appendChild(this.renderer.domElement);
 
         const ambientLight = new THREE.AmbientLight(0xffffff, 0.8);
@@ -276,6 +312,8 @@ export class DiceRoller {
      * @private
      */
     _handleResize() {
+        // A hidden container has no size; keep the last one until it shows again.
+        if (!this.container.clientWidth || !this.container.clientHeight) return;
         this.width = this.container.clientWidth;
         this.height = this.container.clientHeight;
 
@@ -408,11 +446,12 @@ export class DiceRoller {
      * Queue a prediction for `diceConfig` behind any earlier one, then spawn with `spawn`
      * (which returns the batch's promise). `epoch` is the table the dice are meant for (null:
      * whatever table is there when the prediction starts). If the table is wiped or the
-     * roller destroyed before the dice spawn, they never do and the promise stays pending,
-     * as a wiped batch's promise always has. A failed prediction rejects.
+     * roller destroyed before the dice spawn, they never do, and the promise is `dropped()`:
+     * pending by default, as a wiped roll()'s promise always has been. A failed prediction
+     * rejects.
      * @private
      */
-    _predictAndSpawn(diceConfig, epoch, spawn) {
+    _predictAndSpawn(diceConfig, epoch, spawn, dropped = () => new Promise(() => {})) {
         this._pendingPredictions++;
         const task = this._predictionQueue.then(async () => {
             try {
@@ -426,7 +465,7 @@ export class DiceRoller {
             }
         });
         this._predictionQueue = task.catch(() => {});
-        return task.then((spawned) => (spawned ? spawned.done : new Promise(() => {})));
+        return task.then((spawned) => (spawned ? spawned.done : dropped()));
     }
 
     /**
@@ -447,7 +486,7 @@ export class DiceRoller {
      * `addDice()` instead.
      */
     isRolling() {
-        return this._pendingSetRolls > 0 || this._pendingPredictions > 0 || this.diceBatches.some(b => !b.resolved && b.dice.length > 0);
+        return this._pendingSetRolls > 0 || this._pendingAdds > 0 || this._pendingPredictions > 0 || this.diceBatches.some(b => !b.resolved && b.dice.length > 0);
     }
 
     /**
@@ -570,35 +609,55 @@ export class DiceRoller {
      * the prediction did, so `variances` is empty by construction —
      * equivalent guarantee to roll() but without wiping the scene.
      *
+     * isRolling() is true as soon as addDice() returns. If a later `roll()` or `reset()`
+     * wipes the table, or the roller is destroyed, before these dice settle, the promise
+     * resolves with `{ total: 0, variances: [], results: [], cancelled: true }`. A call still
+     * waiting for its turn when roll() is called is not wiped: it throws onto the new table
+     * once that roll settles. An empty config resolves with an empty result.
+     *
      * @param {Array<Object>} diceConfig - Array of dice configurations
-     * @returns {Promise<{total: number, variances: Array, results: Array}>}
+     * @returns {Promise<{total: number, variances: Array, results: Array, cancelled?: boolean}>}
      */
     async addDice(diceConfig) {
-        // Wait for any unresolved batches to finish settling so the
-        // snapshot we're about to take is of dice at rest. This serializes
-        // rapid-fire addDice calls behind their predecessors — desirable
-        // for spectator-side replay, where rolls arrive over the wire and
-        // should stack visually rather than crash through each other.
-        await this._waitForAllBatchesResolved();
-        if (this._needsSetAssets(diceConfig)) await Promise.all([this._ensureSetAssets(), this._ensureModels(diceConfig)]);
-        if (this._destroyed) return new Promise(() => {});
+        // Counted until the prediction takes over (it counts itself), so isRolling() is true
+        // from the call.
+        this._pendingAdds++;
+        let counted = true;
+        const uncount = () => {
+            if (counted) { counted = false; this._pendingAdds--; }
+        };
+        try {
+            // Wait for any unresolved batches to finish settling so the
+            // snapshot we're about to take is of dice at rest. This serializes
+            // rapid-fire addDice calls behind their predecessors — desirable
+            // for spectator-side replay, where rolls arrive over the wire and
+            // should stack visually rather than crash through each other.
+            await this._waitForAllBatchesResolved();
+            if (this._needsSetAssets(diceConfig)) await Promise.all([this._ensureSetAssets(), this._ensureModels(diceConfig)]);
+            if (this._destroyed) return cancelledResult();
 
-        return this._predictAndSpawn(diceConfig, null, (prediction) => new Promise((resolve) => {
-            this._spawnBatch(diceConfig, 'added', prediction, resolve);
-            this._ensureAnimating();
-        }));
+            const done = this._predictAndSpawn(diceConfig, null, (prediction) => new Promise((resolve) => {
+                this._spawnBatch(diceConfig, 'added', prediction, resolve, () => resolve(cancelledResult()));
+                this._ensureAnimating();
+            }), cancelledResult);
+            uncount();
+            return await done;
+        } finally {
+            uncount();
+        }
     }
 
     /**
-     * Resolves once every batch currently tracked in `this.diceBatches` is
-     * marked resolved (i.e. its dice have all settled and its callback has
-     * fired) and no prediction is in flight (its dice are about to spawn).
-     * No-op when the scene is idle. Polls at 50ms — cheap, and the typical
-     * wait is ~1-2s while live dice come to rest.
+     * Resolves once every batch with dice in `this.diceBatches` is marked
+     * resolved (i.e. its dice have all settled and its callback has fired)
+     * and no prediction is in flight (its dice are about to spawn). A batch
+     * with no dice never blocks, as in isRolling(). No-op when the scene is
+     * idle. Polls at 50ms — cheap, and the typical wait is ~1-2s while live
+     * dice come to rest.
      * @private
      */
     _waitForAllBatchesResolved() {
-        const busy = () => this._pendingPredictions > 0 || this.diceBatches.some(b => !b.resolved);
+        const busy = () => this._pendingPredictions > 0 || this.diceBatches.some(b => !b.resolved && b.dice.length > 0);
         if (!busy()) return Promise.resolve();
         return new Promise((resolve) => {
             const check = () => {
@@ -628,7 +687,7 @@ export class DiceRoller {
      * and the `recording` of the throw with the dice it covers.
      * @private
      */
-    _spawnBatch(diceConfig, type, prediction, onResolve) {
+    _spawnBatch(diceConfig, type, prediction, onResolve, onCancel = null) {
         const { closestIndexes, seeds } = prediction;
         if (prediction.live) this._applyPredictionSideEffects(prediction);
         const batchDice = [];
@@ -673,7 +732,16 @@ export class DiceRoller {
             }
         });
 
-        const batch = { dice: batchDice, type, resolved: false, resolve: onResolve };
+        // A batch with no dice has nothing to settle: it resolves now, with an empty result.
+        if (batchDice.length === 0) {
+            const batch = { dice: batchDice, type, resolved: true, resolve: onResolve };
+            this._releaseRetiredTextures();
+            onResolve(emptyResult());
+            return batch;
+        }
+
+        // `cancel` settles the batch's promise if the table is wiped first (_cancelBatches).
+        const batch = { dice: batchDice, type, resolved: false, resolve: onResolve, cancel: onCancel };
         this.diceBatches.push(batch);
         if (replayed) this._startReplay(prediction.recording, replayed);
         // The new dice hold the textures they share with the dice that left; the rest go now.
@@ -941,6 +1009,7 @@ export class DiceRoller {
         });
         this._retireDice(this.dice);
         this.dice.length = 0;
+        this._cancelBatches();
         this.diceBatches.length = 0;
         // Tear down any active effects — scene-attached ones (haloRing, particles,
         // fire, trail) need their geometry/materials removed and disposed, otherwise
@@ -952,7 +1021,21 @@ export class DiceRoller {
     }
 
     /**
-     * Reset dice with fade animation
+     * Settle the promise of every batch the table is about to lose before it settled: an
+     * addDice() batch resolves as cancelled; a roll() batch has no `cancel` and stays pending.
+     * @private
+     */
+    _cancelBatches() {
+        for (const batch of this.diceBatches) {
+            if (batch.resolved || !batch.cancel) continue;
+            batch.resolved = true;
+            batch.cancel();
+        }
+    }
+
+    /**
+     * Reset dice with fade animation. Dice added with addDice() that had not settled resolve
+     * as cancelled.
      */
     reset() {
         return new Promise((resolve) => {
@@ -962,6 +1045,7 @@ export class DiceRoller {
             this._tableEpoch++;
             const diceToFade = [...this.dice];
             this.dice.length = 0;
+            this._cancelBatches();
             this.diceBatches.length = 0;
             this._fadingDice.push(...diceToFade);
 
@@ -1150,6 +1234,23 @@ export class DiceRoller {
     }
 
     /**
+     * Change the collision sound volume while the roller runs (the `soundVolume` option sets
+     * it at construction).
+     * @param {number} volume - 0 (silent) to 1, clamped.
+     */
+    setSoundVolume(volume) {
+        this.soundManager.setVolume(volume);
+    }
+
+    /**
+     * Mute or unmute the collision sounds while the roller runs. The volume is kept.
+     * @param {boolean} enabled
+     */
+    setSoundEnabled(enabled) {
+        this.soundManager.setEnabled(!!enabled);
+    }
+
+    /**
      * Update throw speed
      * @param {number} speed - New throw speed
      */
@@ -1177,6 +1278,10 @@ export class DiceRoller {
         }
 
         window.removeEventListener('resize', this._boundResizeHandler);
+        if (this._resizeObserver) {
+            this._resizeObserver.disconnect();
+            this._resizeObserver = null;
+        }
 
         this._clearDice();
         this._releaseRetiredTextures();
