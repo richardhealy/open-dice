@@ -772,7 +772,7 @@ npm run build
 
 ## 📝 Changelog
 
-### [2.0.0] - 2026-12-04
+### [2.0.0] - 2026-12-09
 
 Current three.js and TypeScript. See *Migrating from 1.x to 2.0*.
 
